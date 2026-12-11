@@ -36,7 +36,10 @@ Jacob et al. (2018) introduce an affine quantization scheme mapping real values 
 ### 2.2 Concrete Implementation and Hardware Gaps Discovered
 
 1. **QAT VRAM Expansion and 4 GB OOM on MobileNetV2:** Under FP32 mixed precision (AMP) at batch size 128, ResNet-18 used 453 MiB VRAM and MobileNetV2 used 2,329 MiB (because 32x32 stride-1 early blocks keep 6x inverted-residual expansion feature maps at full spatial resolution). Enabling PyTorch QAT disables AMP and inserts `ConvBnReLU2d._forward_approximate`, which allocates an additional FP32 intermediate tensor (`conv_orig = conv / scale_factor`). ResNet-18 VRAM jumped 3.14x to 1,423 MiB, and MobileNetV2 crashed with `torch.OutOfMemoryError` (`Tried to allocate 96.00 MiB. GPU 0 has a total capacity of 3.70 GiB of which 110.94 MiB is free`, saved in `results/logs/oom_mobilenet_qat_bs128.log`). Splitting each batch into micro-batches of 32 with 4-step gradient accumulation kept the exact effective batch size of 128 while capping MobileNetV2 QAT peak VRAM at 2,270 MiB.
-2. **Direct QAT-to-ONNX Export Blocker and PyTorch API Deprecation:** PyTorch 2.15.0 emits deprecation warnings for `torch.ao.quantization` eager mode in favor of `torchao`. Moreover, calling `torch.onnx.export` directly on a `prepare_qat` model fails immediately with `UnsupportedOperatorError: Exporting the operator 'aten::fused_moving_avg_obs_fake_quant' to ONNX opset version 17 is not supported`. We resolved this by folding trained BN parameters into standard FP32 convolution weights (`extract_folded_fp32_from_qat`), verified against the QAT graph (fake-quant disabled) to $1.55 \times 10^{-6}$ max absolute error on ResNet-18 and $2.24 \times 10^{-8}$ on MobileNetV2, before exporting to ONNX and lowering to QDQ INT8 via ONNX Runtime.
+
+![FP32 baseline convergence, QAT trajectory, and training VRAM profile](results/figures/02_training_curves_vram.png)
+
+2. **Direct QAT-to-ONNX Export Blocker and PyTorch API Deprecation:** PyTorch 2.15.0 emits deprecation warnings for `torch.ao.quantization` eager mode in favor of `torchao`. Moreover, calling `torch.onnx.export` directly on a `prepare_qat` model fails immediately with `UnsupportedOperatorError: Exporting the operator 'aten::fused_moving_avg_obs_fake_quant' to ONNX opset version 17 is not supported`. We resolved this by folding trained BN parameters into standard FP32 convolution weights (`extract_folded_fp32_from_qat`), verified against the trained QAT checkpoints (fake-quant disabled) to $9.54 \times 10^{-7}$ max absolute error on ResNet-18 and $2.15 \times 10^{-6}$ on MobileNetV2, before exporting to ONNX and lowering to QDQ INT8 via ONNX Runtime.
 3. **AVX2 `U8S8` Accumulator Saturation Without VNNI:** `lscpu` confirms the Ryzen 5 5600H exposes `avx2` without `avx512_vnni`. Without VNNI, ONNX Runtime's x86 `U8S8` multiply-add (`vpmaddubsw`) accumulates pairs of `uint8 * int8` products inside 16-bit signed lanes, where $255 \times 127 \times 2 = 64{,}770 > 32{,}767$ overflows. Under default `reduce_range=False`, per-channel INT8 PTQ dropped 3.00 percentage points on MobileNetV2 and per-channel folded QAT collapsed to 27.70% (detailed in Section 3.3). Setting `reduce_range=True` constrains weights to 7 bits ($[-64, 63]$) and eliminates saturation, mirroring Jacob et al.'s Appendix B overflow mitigation on ARM NEON.
 4. **Fused vs. Unfused Observer Mismatch on MobileNetV2 QAT Export:** Native PyTorch `fbgemm` QAT folds and quantizes `Conv+BN+ReLU` outputs post-ReLU ($[0, \max]$), achieving 90.99% full-test Top-1 on MobileNetV2. When folded weights are re-quantized through ONNX `quant_pre_process`, ONNX quantizes the pre-ReLU convolution output tensor separately across 52 conv layers, explaining why MobileNetV2 folded QAT drops to 86.74% (per-channel) and 89.92% (per-tensor) in ONNX Runtime despite intact FP32 folded accuracy (91.22%).
 
@@ -44,7 +47,18 @@ Jacob et al. (2018) introduce an affine quantization scheme mapping real values 
 
 ## 3. Replication Results and Root-Cause Analysis
 
-### 3.1 Core ONNX Runtime CPU Comparison (Full 10,000-Image CIFAR-10 Test Set)
+### 3.1 Paper Reported vs. Local Scaled Replication
+
+Full ImageNet replication (1.28M images at 224x224, 100 epochs across 50 asynchronous workers) is infeasible on a single 4 GB laptop GPU: ResNet-18 on CIFAR-10 (45k images at 32x32, 50 epochs) took 22.6 minutes (27.1 s/epoch), and extrapolating 28.5x more samples with ResNet-50's ~7.3x higher FLOPs at 224x224 yields >1.5 hours per epoch (>150 hours for 100 epochs) before accounting for 224x224 QAT VRAM overflow. Below we compare Jacob et al.'s ImageNet/COCO deltas against our scaled CIFAR-10 replication on ONNX Runtime CPU:
+
+| Family | Paper Benchmark (Jacob et al., 2018) | Paper FP32 -> INT8 Delta | Local Scaled Benchmark (CIFAR-10, ORT CPU) | Local FP32 -> INT8 Delta | Compression / CPU Speedup |
+| :--- | :--- | :---: | :--- | :---: | :---: |
+| **ResNet** | ResNet-50 (ImageNet, Table 4.1) | 76.4% -> 74.9% (-1.50%) | ResNet-18 (CIFAR-10, QAT per-channel) | 94.26% -> 94.27% (+0.01%) | 3.96x size / 2.03x BS=1 |
+| **ResNet** | ResNet-50 (ImageNet, Table 4.1) | 76.4% -> 74.9% (-1.50%) | ResNet-18 (CIFAR-10, PTQ per-tensor) | 94.26% -> 94.17% (-0.09%) | 3.98x size / 2.21x BS=1 |
+| **MobileNet** | MobileNet SSD (COCO, Table 4.4) | 22.1 -> 21.7 mAP (~2x faster) | MobileNetV2 (CIFAR-10, PTQ per-channel) | 91.41% -> 91.21% (-0.20%) | 3.42x size / 3.31x BS=32 |
+| **MobileNet** | MobileNet (ImageNet, Sec. 4.2.1) | ~1-2% gap on ARM NEON | MobileNetV2 (CIFAR-10, PyTorch `fbgemm` QAT) | 91.40% -> 90.99% (-0.41%) | 2.65x faster vs. PyTorch FP32 |
+
+### 3.2 Full ONNX Runtime CPU Comparison (10,000-Image CIFAR-10 Test Set)
 
 All ONNX Runtime benchmarks were executed on AMD Ryzen 5 5600H with `CPUExecutionProvider` (4 intra-op threads, 1 inter-op thread, `ORT_ENABLE_ALL`, `reduce_range=True`, fixed seed `42`).
 
@@ -65,7 +79,7 @@ All ONNX Runtime benchmarks were executed on AMD Ryzen 5 5600H with `CPUExecutio
 
 **Comparison with Jacob et al. (2018):** ResNet-18 closely matches and improves upon the paper's ResNet-50 accuracy margin (-1.5% on ImageNet vs. -0.14% to +0.01% on CIFAR-10) while reproducing the expected ~4x storage reduction (3.96x-3.98x) and ~2x CPU speedup (2.0x-2.2x). MobileNetV2 achieves 3.40x-3.74x compression and up to 3.34x batched CPU speedup (946 images/s vs. 284 images/s in FP32) with only -0.20% accuracy loss under static per-channel PTQ.
 
-### 3.2 PyTorch CPU Backends (`fbgemm` vs. `qnnpack`) and GPU Non-Speedup Proof
+### 3.3 PyTorch CPU Backends (`fbgemm` vs. `qnnpack`) and GPU Non-Speedup Proof
 
 | Model | Runtime / Backend | Eval Samples | Top-1 (%) | BS=1 Latency (ms) | Relative Speed vs. PyTorch FP32 CPU |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -91,7 +105,7 @@ At BS=1 on 32x32 inputs, CPU ONNX Runtime INT8 (1.59 ms ResNet-18, 1.21 ms Mobil
 
 ![PyTorch backend latency and GPU fake-quant slowdown](results/figures/04_backend_and_gpu_gap.png)
 
-### 3.3 AVX2 Overflow Ablation (`reduce_range=False` vs. `reduce_range=True`)
+### 3.4 AVX2 Overflow Ablation (`reduce_range=False` vs. `reduce_range=True`)
 
 | Model | Weight Source | Per-Channel | `reduce_range=False` Top-1 (%) | `reduce_range=True` Top-1 (%) | Recovery Gain |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -142,7 +156,7 @@ Excluding 4 early layers in ResNet-18 recovers 84% of the PTQ accuracy gap (94.0
 
 ### 5.1 Tools Used and Tasks Accelerated
 
-I used an AI coding assistant during setup, debugging, and analysis. It accelerated three parts of the workflow:
+I used **Antigravity (powered by Gemini)** for code scaffolding, experiment automation, debugging, and report drafting. It accelerated three parts of the workflow:
 1. **Modular experiment scaffolding:** Structuring `src/` (`config.py`, `data.py`, `models.py`, `quantization.py`, `onnx_utils.py`, `sensitivity.py`) with checkpoint caching so interrupted runs did not retrain finished models.
 2. **ONNX calibration and graph inspection utilities:** Implementing `LoaderCalibrationReader`, `quant_pre_process`, and per-node exclusion loops for leave-one-out sensitivity sweeps.
 3. **Diagnostic visualization and notebook assembly:** Generating multi-panel matplotlib figures and executing the notebook cleanly with `nbconvert`.
@@ -150,5 +164,5 @@ I used an AI coding assistant during setup, debugging, and analysis. It accelera
 ### 5.2 Real Failures Diagnosed and Fixed
 
 1. **Silent AVX2 `U8S8` Overflow in Default `quantize_static`:** The initial ONNX export helper omitted `reduce_range=True` when calling `quantize_static(..., per_channel=True, activation_type=QUInt8, weight_type=QInt8)`. While ResNet-18 appeared mostly functional (-0.81%), MobileNetV2 folded QAT collapsed to **28.25%** test accuracy. Isolating the 5-stage pipeline (PyTorch fake-quant 91.00% -> PyTorch `fbgemm` 90.99% -> folded FP32 91.22% -> ONNX FP32 91.22% -> ONNX INT8 28.25%) and verifying `lscpu` flags (`avx2`, no `avx512_vnni`) proved `vpmaddubsw` 16-bit saturation; enabling `reduce_range=True` recovered +59.25% on MobileNetV2 QAT and +3.00% on PTQ.
-2. **Unsupported Direct QAT ONNX Export:** Standard PyTorch quantization examples suggest calling `torch.onnx.export` directly on a QAT model. Testing this immediately raised `UnsupportedOperatorError: aten::fused_moving_avg_obs_fake_quant` at opset 17. Implementing explicit BN-folding extraction (`extract_folded_fp32_from_qat`) and verifying numerical equivalence against the fake-quant-disabled QAT graph (`1.55e-6` ResNet-18, `2.24e-8` MobileNetV2) unblocked ONNX lowering.
+2. **Unsupported Direct QAT ONNX Export:** Standard PyTorch quantization examples suggest calling `torch.onnx.export` directly on a QAT model. Testing this immediately raised `UnsupportedOperatorError: aten::fused_moving_avg_obs_fake_quant` at opset 17. Implementing explicit BN-folding extraction (`extract_folded_fp32_from_qat`) and verifying numerical equivalence against the trained QAT checkpoints (`9.54e-7` ResNet-18, `2.15e-6` MobileNetV2) unblocked ONNX lowering.
 3. **4 GB VRAM OOM and Float32 Reduction Drift:** Using a uniform batch size of 128 for QAT caused `torch.OutOfMemoryError` on MobileNetV2 (`ConvBnReLU2d._forward_approximate`), fixed via 32x4 gradient accumulation (`2,270 MiB` peak). Separately, computing activation cosine similarity over flattened multi-million-element tensors in `float32` produced values slightly above `1.0` (`1.0013`), which we caught by inspecting `resnet18_layer_distributions.csv` and fixed by casting to `float64`.
