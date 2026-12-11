@@ -1,0 +1,38 @@
+Device : cuda (NVIDIA GeForce RTX 3050 Laptop GPU)
+Splits : {'train': 45000, 'val': 5000, 'calib': 512, 'test': 10000}
+
+=== resnet18 ===
+FP32 trained : val=94.32% test=94.26% time=1355.1s vram=453MB
+  ORT FP32                    | Top1= 94.26% | Size=42.62MB | BS1= 3.51ms (1.00x) | BS32= 88.15ms (1.00x)
+  ORT PTQ INT8 (per-tensor)   | Top1= 94.17% | Size=10.71MB | BS1= 1.59ms (2.21x) | BS32= 43.85ms (2.01x)
+  ORT PTQ INT8 (per-channel)  | Top1= 94.14% | Size=10.77MB | BS1= 1.69ms (2.08x) | BS32= 44.29ms (1.99x)
+  ORT QAT INT8 (per-tensor)   | Top1= 94.12% | Size=10.71MB | BS1= 1.69ms (2.07x) | BS32= 45.43ms (1.94x)
+  ORT QAT INT8 (per-channel)  | Top1= 94.27% | Size=10.77MB | BS1= 1.73ms (2.03x) | BS32= 44.98ms (1.96x)
+  PyTorch fbgemm  | PTQ= 94.40% (2.78ms) | QAT= 94.45% (2.59ms)
+  PyTorch qnnpack | PTQ= 94.30% (23.99ms) | QAT= 94.50% (23.67ms)
+  GPU BS= 1 | FP32=2.04ms | QAT fake-quant=8.81ms (4.33x)
+  GPU BS=32 | FP32=9.10ms | QAT fake-quant=17.90ms (1.97x)
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'percentile' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 2048
+Percentile : (0.0010000000000047748,99.999)
+  Running layer distribution and sensitivity analysis for resnet18...
+  Top sensitive node: /layer2/layer2.0/conv2/Conv | Mixed-precision saved.
+
+=== mobilenet_v2 ===
+FP32 trained : val=92.20% test=91.40% time=3041.7s vram=2329MB
+  ORT FP32                    | Top1= 91.41% | Size= 8.50MB | BS1= 1.91ms (1.00x) | BS32= 89.67ms (1.00x)
+  ORT PTQ INT8 (per-tensor)   | Top1= 91.12% | Size= 2.27MB | BS1= 1.21ms (1.57x) | BS32= 37.21ms (2.41x)
+  ORT PTQ INT8 (per-channel)  | Top1= 91.21% | Size= 2.49MB | BS1= 1.55ms (1.23x) | BS32= 37.38ms (2.40x)
+  ORT QAT INT8 (per-tensor)   | Top1= 89.92% | Size= 2.29MB | BS1= 1.21ms (1.58x) | BS32= 34.71ms (2.58x)
+  ORT QAT INT8 (per-channel)  | Top1= 86.74% | Size= 2.50MB | BS1= 1.23ms (1.55x) | BS32= 34.45ms (2.60x)
+  PyTorch fbgemm  | PTQ= 92.00% (3.36ms) | QAT= 91.75% (3.51ms)
+  PyTorch qnnpack | PTQ= 92.40% (18.48ms) | QAT= 92.20% (18.00ms)
+  GPU BS= 1 | FP32=3.37ms | QAT fake-quant=18.80ms (5.58x)
+  GPU BS=32 | FP32=23.11ms | QAT fake-quant=52.88ms (2.29x)

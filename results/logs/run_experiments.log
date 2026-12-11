@@ -1,0 +1,34 @@
+Device : cuda (NVIDIA GeForce RTX 3050 Laptop GPU)
+Splits : {'train': 45000, 'val': 5000, 'calib': 512, 'test': 10000}
+
+=== resnet18 ===
+FP32 trained : val=94.32% test=94.26% time=1355.1s vram=453MB
+QAT (fbgemm) : val=94.28% time=787.0s vram=1423MB
+QAT (qnnpack): val=94.46% time=790.6s
+  ORT FP32                    | Top1= 94.26% | Size=42.62MB | BS1= 3.34ms (1.00x) | BS32= 88.18ms (1.00x)
+  ORT PTQ INT8 (per-tensor)   | Top1= 94.07% | Size=10.71MB | BS1= 1.51ms (2.22x) | BS32= 44.82ms (1.97x)
+  ORT PTQ INT8 (per-channel)  | Top1= 93.45% | Size=10.77MB | BS1= 1.52ms (2.20x) | BS32= 44.72ms (1.97x)
+  ORT QAT INT8 (per-tensor)   | Top1= 94.01% | Size=10.71MB | BS1= 1.51ms (2.20x) | BS32= 44.63ms (1.98x)
+  ORT QAT INT8 (per-channel)  | Top1= 93.53% | Size=10.77MB | BS1= 1.52ms (2.19x) | BS32= 44.81ms (1.97x)
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'percentile' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 2048
+Percentile : (0.0010000000000047748,99.999)
+  Running layer distribution and sensitivity analysis for resnet18...
+  Top sensitive node: /layer2/layer2.0/conv2/Conv | Mixed-precision saved.
+
+=== mobilenet_v2 ===
+FP32 trained : val=92.20% test=91.40% time=3041.7s vram=2329MB
+QAT (fbgemm) : val=92.08% time=1388.3s vram=2270MB
+QAT (qnnpack): val=92.02% time=1330.1s
+  ORT FP32                    | Top1= 91.41% | Size= 8.50MB | BS1= 1.92ms (1.00x) | BS32= 80.88ms (1.00x)
+  ORT PTQ INT8 (per-tensor)   | Top1= 91.22% | Size= 2.27MB | BS1= 1.21ms (1.58x) | BS32= 33.44ms (2.42x)
+  ORT PTQ INT8 (per-channel)  | Top1= 88.28% | Size= 2.49MB | BS1= 1.24ms (1.55x) | BS32= 33.37ms (2.42x)
+  ORT QAT INT8 (per-tensor)   | Top1= 89.74% | Size= 2.29MB | BS1= 1.20ms (1.61x) | BS32= 32.79ms (2.47x)
+  ORT QAT INT8 (per-channel)  | Top1= 28.25% | Size= 2.50MB | BS1= 1.21ms (1.59x) | BS32= 32.88ms (2.46x)

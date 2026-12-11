@@ -1,0 +1,17 @@
+model,source,per_channel,reduce_range,top1_acc,delta_vs_fp32
+resnet18,PTQ (FP32 weights),False,False,94.3,0.03999999999999204
+resnet18,PTQ (FP32 weights),False,True,94.35,0.0899999999999892
+resnet18,PTQ (FP32 weights),True,False,93.8,-0.46000000000000796
+resnet18,PTQ (FP32 weights),True,True,94.45,0.18999999999999773
+resnet18,QAT (fbgemm folded),False,False,94.55,0.28999999999999204
+resnet18,QAT (fbgemm folded),False,True,94.65,0.39000000000000057
+resnet18,QAT (fbgemm folded),True,False,93.95,-0.3100000000000023
+resnet18,QAT (fbgemm folded),True,True,94.6,0.3399999999999892
+mobilenet_v2,PTQ (FP32 weights),False,False,92.1,0.6899999999999977
+mobilenet_v2,PTQ (FP32 weights),False,True,91.85,0.4399999999999977
+mobilenet_v2,PTQ (FP32 weights),True,False,88.85,-2.5600000000000023
+mobilenet_v2,PTQ (FP32 weights),True,True,91.85,0.4399999999999977
+mobilenet_v2,QAT (fbgemm folded),False,False,87.15,-4.259999999999991
+mobilenet_v2,QAT (fbgemm folded),False,True,87.1,-4.310000000000002
+mobilenet_v2,QAT (fbgemm folded),True,False,27.7,-63.709999999999994
+mobilenet_v2,QAT (fbgemm folded),True,True,86.95,-4.459999999999994

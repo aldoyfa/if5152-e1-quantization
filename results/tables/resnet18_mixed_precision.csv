@@ -1,0 +1,6 @@
+excluded_fp32_layers,excluded_names,test_top1,test_top5,size_mb,cpu_latency_bs1_ms,cpu_p95_bs1_ms
+0,none,94.07,99.69,10.706644058227539,1.480010899467743,1.5745320939458907
+1,/layer2/layer2.0/conv2/Conv,94.05,99.68,11.128011703491211,1.503068382468579,1.5552188400761224
+2,"/layer2/layer2.0/conv2/Conv, /layer2/layer2.1/conv2/Conv",94.07,99.7,11.549379348754883,1.531537624638683,1.5942508463922422
+4,"/layer2/layer2.0/conv2/Conv, /layer2/layer2.1/conv2/Conv, /conv1/Conv, /layer1/layer1.1/conv2/Conv",94.23,99.68,11.658537864685059,1.7358473579709728,1.8200121863628738
+6,"/layer2/layer2.0/conv2/Conv, /layer2/layer2.1/conv2/Conv, /conv1/Conv, /layer1/layer1.1/conv2/Conv, /layer3/layer3.1/conv2/Conv, /layer4/layer4.1/conv1/Conv",94.25,99.68,20.095131874084473,1.753573474707082,1.8350633006775752

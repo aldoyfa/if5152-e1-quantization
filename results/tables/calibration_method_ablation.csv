@@ -1,0 +1,4 @@
+model,calibration_method,per_channel,top1_acc,delta_acc
+resnet18,minmax,True,93.9,-0.35999999999999943
+resnet18,entropy,True,93.9,-0.35999999999999943
+resnet18,percentile,True,93.78,-0.480000000000004

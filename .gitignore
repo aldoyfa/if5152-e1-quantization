@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+
+# Datasets and large model artifacts
+data/
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+*.zip
+*.tar
+*.tar.gz
+checkpoints/
+onnx_models/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

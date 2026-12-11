@@ -1,0 +1,60 @@
+    x = self._forward_impl(x)
+        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torchvision/models/mobilenetv2.py", line 166, in _forward_impl
+    x = self.features(x)
+        ^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torchvision/models/quantization/mobilenetv2.py", line 30, in forward
+    return self.skip_add.add(x, self.conv(x))
+                                ^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1893, in _call_impl
+    return inner()
+           ^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1841, in inner
+    result = forward_call(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/ao/nn/intrinsic/qat/modules/conv_fused.py", line 710, in forward
+    return F.relu(self._forward(input))
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/ao/nn/intrinsic/qat/modules/conv_fused.py", line 129, in _forward
+    return self._forward_approximate(input)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nagikaz/Documents/AI-Workspace/projects/if5152-e1-quantization/.venv/lib/python3.11/site-packages/torch/ao/nn/intrinsic/qat/modules/conv_fused.py", line 155, in _forward_approximate
+    conv_orig = conv / scale_factor.reshape(bias_shape)
+                ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 96.00 MiB. GPU 0 has a total capacity of 3.70 GiB of which 110.94 MiB is free. Including non-PyTorch memory, this process has 3.59 GiB memory in use. Of the allocated memory 3.33 GiB is allocated by PyTorch, and 146.88 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
