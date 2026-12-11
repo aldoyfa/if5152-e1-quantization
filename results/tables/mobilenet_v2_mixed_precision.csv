@@ -1,0 +1,6 @@
+excluded_fp32_layers,excluded_names,test_top1,test_top5,size_mb,cpu_latency_bs1_ms,cpu_p95_bs1_ms
+0,none,91.12,99.33,2.271895408630371,1.2126988204545341,1.3484824004990512
+1,/features/features.12/conv/conv.0/conv.0.0/Conv,91.06,99.31,2.4297571182250977,1.201940200990066,1.2400424915540498
+2,"/features/features.12/conv/conv.0/conv.0.0/Conv, /features/features.17/conv/conv.0/conv.0.0/Conv",91.08,99.34,2.868868827819824,1.2337014597142115,1.311901896406198
+4,"/features/features.12/conv/conv.0/conv.0.0/Conv, /features/features.17/conv/conv.0/conv.0.0/Conv, /features/features.16/conv/conv.0/conv.0.0/Conv, /features/features.1/conv/conv.0/conv.0.0/Conv",91.02,99.34,3.308460235595703,1.2480592404608615,1.3447964520310052
+6,"/features/features.12/conv/conv.0/conv.0.0/Conv, /features/features.17/conv/conv.0/conv.0.0/Conv, /features/features.16/conv/conv.0/conv.0.0/Conv, /features/features.1/conv/conv.0/conv.0.0/Conv, /classifier/classifier.1/Gemm, /features/features.14/conv/conv.0/conv.0.0/Conv",91.04,99.35,3.502078056335449,1.302919739682693,1.405578199046431

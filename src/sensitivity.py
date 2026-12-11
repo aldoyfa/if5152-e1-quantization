@@ -64,7 +64,7 @@ def analyze_layer_distributions(
 
     for idx, (images, _) in enumerate(calib_loader):
         model(images.to(device))
-        if idx >= 3:
+        if idx >= 1:
             break
 
     for h in hooks:
@@ -86,9 +86,15 @@ def analyze_layer_distributions(
         w_sqnr_tensor = _sqnr_db(w, w_q_tensor)
 
         acts = torch.cat(act_records[name], dim=0).float()
-        a_min = float(acts.min().item())
-        a_max = float(acts.max().item())
-        a_p999 = float(torch.quantile(acts.reshape(-1), 0.999).item())
+        a_flat = acts.reshape(-1)
+        a_min = float(a_flat.min().item())
+        a_max = float(a_flat.max().item())
+        if a_flat.numel() > 200_000:
+            step = a_flat.numel() // 200_000
+            a_sample = a_flat[::step]
+        else:
+            a_sample = a_flat
+        a_p999 = float(torch.quantile(a_sample, 0.999).item())
         a_range = a_max - a_min
         a_q = _fake_quant_tensor(acts, bits=8, symmetric=False)
         a_sqnr = _sqnr_db(acts, a_q)
